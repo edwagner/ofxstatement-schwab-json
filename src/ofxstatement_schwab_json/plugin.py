@@ -77,6 +77,10 @@ class SchwabJsonParser(AbstractStatementParser):
             id = self.id_generator.create_id(date)
 
             action = tran["Action"]
+            if "CD FDIC INS" in tran.get("Description", "").upper():
+                bank_type = "INT" if "INTEREST" in action.upper() else "OTHER"
+                self.add_bank_line(id, date, bank_type, tran)
+                continue
             if action == "Sell":
                 self.add_sell_line(id, date, tran)
             elif (
@@ -109,6 +113,8 @@ class SchwabJsonParser(AbstractStatementParser):
                 self.add_income_line(id, date, "CGSHORT", tran)
             elif action == "Bank Interest" and len(tran["Symbol"]) > 0:
                 self.add_income_line(id, date, "INTEREST", tran)
+            elif action == "CD Interest":
+                self.add_bank_line(id, date, "INT", tran)
             elif action == "Foreign Tax Paid" and len(tran["Symbol"]) > 0:
                 self.add_invexpense_line(id, date, tran)
             elif action == "NRA Tax Adj" and len(tran["Symbol"]) > 0:
@@ -143,6 +149,7 @@ class SchwabJsonParser(AbstractStatementParser):
                 elif (
                     action == "Bank Interest"
                     or action == "Bond Interest"
+                    or action == "CD Interest"
                     or action == "Credit Interest"
                 ):
                     self.add_bank_line(id, date, "INT", tran)
